@@ -1,0 +1,28 @@
+name: Dashcam tests
+
+on:
+  pull_request:
+  push:
+    branches: [feat/dashcam-save-clip]
+
+permissions:
+  contents: read
+
+jobs:
+  dashcam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt -r tests/requirements.txt
+      - run: |
+          git clone https://github.com/PedroKTFC/tesla-ble.git ../tesla-ble
+          git -C ../tesla-ble checkout 969f05f9dfdd5bfb9f3da5ad6b9f5c2265be133b
+          git clone --branch 0.4.9.1 https://github.com/nanopb/nanopb.git ../nanopb
+      - run: python -m pytest tests/test_dashcam.py -q
+        env:
+          TESLA_BLE_DIR: ../tesla-ble
+          NANOPB_DIR: ../nanopb
+      - run: esphome compile tests/dashcam-save-clip.yaml

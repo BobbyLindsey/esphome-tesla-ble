@@ -87,6 +87,30 @@ int TeslaBLEVehicle::actions_buildCarServerVehicleActionMessage (
 	int which_tag,
 	uint64_t long_param)
 {
+	// This oneof member is missing from TeslaBLE's generated nanopb schema.
+	// Encode just this action locally, then use the same authenticated envelope
+	// and BLE framing as Client::buildCarServerActionPayload(). The caller still
+	// queues it through the normal Infotainment session/wake/retry machinery.
+	if (which_tag == DASHCAM_SAVE_CLIP_TAG)
+	{
+		*output_length = 0;
+		pb_byte_t payload[8];
+		auto stream = pb_ostream_from_buffer(payload, sizeof(payload));
+		if (!encode_dashcam_save_clip_action(&stream))
+			return TeslaBLE::TeslaBLE_Status_E_ERROR_PB_ENCODING;
+		size_t envelope_length = sizeof(static_message_buffer_) - 2;
+		int status = tesla_ble_client_->buildUniversalMessageWithPayload(
+			payload, stream.bytes_written, UniversalMessage_Domain_DOMAIN_INFOTAINMENT,
+			output_buffer + 2, &envelope_length, true);
+		if (status != TeslaBLE::TeslaBLE_Status_E_OK)
+			return status;
+		if (envelope_length > sizeof(static_message_buffer_) - 2 || envelope_length > UINT16_MAX)
+			return TeslaBLE::TeslaBLE_Status_E_ERROR_PB_ENCODING;
+		output_buffer[0] = static_cast<pb_byte_t>(envelope_length >> 8);
+		output_buffer[1] = static_cast<pb_byte_t>(envelope_length & 0xff);
+		*output_length = envelope_length + 2;
+		return TeslaBLE::TeslaBLE_Status_E_OK;
+	}
 	// Build generic part action.action_msg.vehicleAction
 	actions_action_message_                                                   = CarServer_Action_init_default;
 	actions_action_message_.which_action_msg                                  = CarServer_Action_vehicleAction_tag;
