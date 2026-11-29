@@ -11,6 +11,7 @@
 
 #include <esp_gattc_api.h>
 #include <esphome/components/binary_sensor/binary_sensor.h>
+#include <esphome/components/button/button.h>
 #include <esphome/components/text_sensor/text_sensor.h>
 #include <esphome/components/sensor/sensor.h>
 #include <esphome/components/switch/switch.h>
@@ -23,6 +24,7 @@
 #include <universal_message.pb.h>
 #include <vcsec.pb.h>
 #include <errors.h>
+#include "dashcam.h"
 
 //#include "custom_binary_sensor.h"
 
@@ -71,6 +73,7 @@ namespace esphome
             SET_SEAT_HEATER,
             SET_AUTO_SEAT_CLIMATE,
             GET_SOFTWARE_UPDATE_STATE,
+            SAVE_DASHCAM_CLIP,
             _COUNT  // sentinel value to get count of entries
         };
         enum class AllowedMsg // The type of messages to send
@@ -109,7 +112,7 @@ namespace esphome
             GetOnSet getOnSet;
             int numberUpdatesBetweenGets; // Only used for GetVehicleDataMessage
         };
-        static constexpr std::array<ActionMessageDetail, 32> ACTION_SPECIFICS // Don't forget to increase the size when adding a row
+        static constexpr std::array<ActionMessageDetail, 33> ACTION_SPECIFICS // Don't forget to increase the size when adding a row
         {{
             {BLE_CarServer_VehicleAction::DO_NOTHING,                       "",                          AllowedMsg::Empty,                 0,                                                              GetOnSet::Invalid,                0},
             {BLE_CarServer_VehicleAction::GET_CHARGE_STATE,                 "getChargeState",            AllowedMsg::GetVehicleDataMessage, CarServer_GetVehicleData_getChargeState_tag,                    GetOnSet::Invalid,                1},
@@ -143,6 +146,7 @@ namespace esphome
             {BLE_CarServer_VehicleAction::SET_SEAT_HEATER,                  "setSeatHeater",             AllowedMsg::VehicleActionMessage,  CarServer_VehicleAction_hvacSeatHeaterActions_tag,              GetOnSet::GetClimateState,        0},
             {BLE_CarServer_VehicleAction::SET_AUTO_SEAT_CLIMATE,            "setAutoSeatClimate",        AllowedMsg::VehicleActionMessage,  CarServer_VehicleAction_autoSeatClimateAction_tag,              GetOnSet::GetClimateState,        0},
             {BLE_CarServer_VehicleAction::GET_SOFTWARE_UPDATE_STATE,        "getSoftwareUpdateState",    AllowedMsg::GetVehicleDataMessage, CarServer_GetVehicleData_getSoftwareUpdateState_tag,           GetOnSet::Invalid,               13},
+            {BLE_CarServer_VehicleAction::SAVE_DASHCAM_CLIP,                "saveDashcamClip",            AllowedMsg::VehicleActionMessage,  DASHCAM_SAVE_CLIP_TAG,                                          GetOnSet::Invalid,                0},
         }};
         static_assert(ACTION_SPECIFICS.size() == static_cast<std::size_t>(BLE_CarServer_VehicleAction::_COUNT), "ACTION_SPECIFICS out of sync with enum");
         static const char *const TAG = "tesla_ble_vehicle";
@@ -627,6 +631,20 @@ namespace esphome
             void initializePrivateKey();
             void loadSessionInfo();
             void loadDomainSessionInfo(UniversalMessage_Domain domain);
+        };
+
+        class DashcamSaveClipButton : public button::Button {
+        public:
+            void set_parent(TeslaBLEVehicle *parent) { parent_ = parent; }
+
+        protected:
+            void press_action() override {
+                const int status = parent_->sendCarServerVehicleActionMessage(
+                    BLE_CarServer_VehicleAction::SAVE_DASHCAM_CLIP, 0);
+                if (status != TeslaBLE::TeslaBLE_Status_E_OK)
+                    ESP_LOGE(TAG, "Failed to queue dashcam clip save: %d", status);
+            }
+            TeslaBLEVehicle *parent_{nullptr};
         };
 
     } // namespace tesla_ble_vehicle

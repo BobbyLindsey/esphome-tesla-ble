@@ -58,6 +58,9 @@ tesla_ble_vehicle:
   ble_client_id: ble_tesla_id
   id: tesla_ble_vehicle_id
   vin: $tesla_vin
+  dashcam_save_clip:
+    id: btn_dashcam_save_clip
+    name: Save dashcam clip
   charger_switch: sw_charger
   defrost_switch: sw_defrost_car
   cabin_overheat_protection: sel_cabin_overheat_protection

@@ -1,0 +1,35 @@
+# Compile-only fixture: dummy identifiers, never flash this to a device.
+substitutions:
+  tesla_vin: "5YJ3E1EA4JF000001"
+  ble_mac_address: "00:11:22:33:44:55"
+  charging_amps_max: "32"
+
+esphome:
+  name: dashcam-test
+  libraries:
+    - TeslaBLE=https://github.com/PedroKTFC/tesla-ble.git#969f05f9dfdd5bfb9f3da5ad6b9f5c2265be133b
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_MBEDTLS_PEM_WRITE_C: y
+      CONFIG_MBEDTLS_PEM_PARSE_C: y
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [tesla_ble_vehicle]
+
+logger:
+api:
+  homeassistant_services: true
+wifi:
+  ssid: "compile-test-only"
+  password: "compile-test-only"
+esp32_ble_tracker:
+
+packages:
+  client: !include ../packages/client.yml

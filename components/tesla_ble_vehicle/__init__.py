@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import ble_client, binary_sensor, text_sensor, sensor, switch, select
+from esphome.components import ble_client, binary_sensor, text_sensor, sensor, switch, select, button
 from esphome.const import CONF_ID, STATE_CLASS_MEASUREMENT
 from enum import Enum, auto
 from dataclasses import dataclass
@@ -8,6 +8,7 @@ from typing import Dict, Any
 
 CODEOWNERS = ["@PedroKTFC"]
 DEPENDENCIES = ["ble_client"]
+AUTO_LOAD = ["button", "binary_sensor", "sensor", "text_sensor"]
 
 class SensorTypes(Enum):
     BINARY =  auto()
@@ -18,6 +19,7 @@ tesla_ble_vehicle_ns = cg.esphome_ns.namespace("tesla_ble_vehicle")
 TeslaBLEVehicle = tesla_ble_vehicle_ns.class_(
     "TeslaBLEVehicle", cg.PollingComponent, ble_client.BLEClientNode
 )
+DashcamSaveClipButton = tesla_ble_vehicle_ns.class_("DashcamSaveClipButton", button.Button)
 
 BinarySensorId = tesla_ble_vehicle_ns.enum("BinarySensorId", is_class=True)
 TextSensorId = tesla_ble_vehicle_ns.enum("TextSensorId", is_class=True)
@@ -37,6 +39,7 @@ def text(id, **schema):          return SensorSpec(SensorTypes.TEXT, id, schema)
 
 # Constants
 CONF_VIN = "vin"
+CONF_DASHCAM_SAVE_CLIP = "dashcam_save_clip"
 CONF_POST_WAKE_POLL_TIME        = "post_wake_poll_time" # How long to poll for data after car awakes (s)
 CONF_POLL_DATA_PERIOD           = "poll_data_period" # Normal period when polling for data when not asleep (s)
 CONF_POLL_ASLEEP_PERIOD         = "poll_asleep_period" # Period to poll for data when asleep (s)
@@ -157,6 +160,9 @@ SENSOR_TYPES_INFO = {
 schema_dict = {
     cv.GenerateID(CONF_ID): cv.declare_id(TeslaBLEVehicle),
     cv.Required(CONF_VIN): cv.string,
+    cv.Optional(CONF_DASHCAM_SAVE_CLIP): button.button_schema(
+        DashcamSaveClipButton, icon="mdi:camera"
+    ),
 
     cv.Optional(CONF_POST_WAKE_POLL_TIME): cv.uint16_t,
     cv.Optional(CONF_POLL_DATA_PERIOD): cv.uint16_t,
@@ -194,6 +200,10 @@ async def to_code(config):
     await ble_client.register_ble_node(var, config)
 
     cg.add(var.set_vin(config[CONF_VIN]))
+
+    if CONF_DASHCAM_SAVE_CLIP in config:
+        dashcam_button = await button.new_button(config[CONF_DASHCAM_SAVE_CLIP])
+        cg.add(dashcam_button.set_parent(var))
 
     cg.add(
         var.load_polling_parameters(

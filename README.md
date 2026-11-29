@@ -53,6 +53,7 @@ These are implemented as switches, covers, buttons or numbers. Where indicated, 
 - Lock/unlock the car (lock)
 - Turn on/off sentry mode
 - Sound horn (button)
+- [Save dashcam clip](docs/dashcam-save-clip.md) (button). Requires compatible vehicle firmware and active Dashcam/storage; a queued request is not confirmation that footage was saved.
 - Turn on/off steering wheel heater (switch)
 - Unlatch driver door (button). This is disabled by default as it cannot be undone (eg if you're on holiday and, say your car is on your drive, if you accidentally action this button your driver door will unlatch and you can only re-close it physically!) 
 - Unlock charge port (button)
